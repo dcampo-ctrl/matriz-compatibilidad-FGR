@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>ARL – Evaluación Matriz de Compatibilidad Química</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background:#eef2f5;
+    padding:20px;
+}
+h1,h2{
+    text-align:center;
+}
+table{
+    border-collapse:collapse;
+    margin:auto;
+    width:95%;
+    background:#fff;
+}
+th, td{
+    border:1px solid #9aa4ad;
+    padding:8px;
+    text-align:center;
+    font-size:13px;
+}
+th{
+    background:#2c3e50;
+    color:#fff;
+}
+td{
+    cursor:pointer;
+    font-weight:bold;
+}
+.verde{ background:#2ecc71; color:#fff; }
+.amarillo{ background:#f1c40f; color:#000; }
+.rojo{ background:#e74c3c; color:#fff; }
+
+.panel{
+    max-width:900px;
+    margin:20px auto;
+    background:#fff;
+    padding:15px;
+    border-radius:6px;
+}
+.buttons{
+    display:flex;
+    justify-content:space-between;
+    margin-top:10px;
+}
+.buttons button{
+    width:32%;
+    padding:12px;
+    font-weight:bold;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+}
+.btn-verde{ background:#2ecc71; color:#fff; }
+.btn-amarillo{ background:#f1c40f; }
+.btn-rojo{ background:#e74c3c; color:#fff; }
+
+.score{
+    text-align:center;
+    font-size:16px;
+    margin-bottom:10px;
+}
+.certificado{
+    display:none;
+    max-width:700px;
+    margin:30px auto;
+    padding:20px;
+    background:#fff;
+    border:3px solid #2c3e50;
+    text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Evaluación Interactiva ARL</h1>
+<h2>Matriz de Compatibilidad Química – Clases UN</h2>
+
+<div class="score" id="score">Puntaje: 0 | Intentos: 0 / 12</div>
+
+<table id="matrixTable"></table>
+
+<div class="panel">
+<strong id="question">Seleccione un cruce de la matriz</strong>
+
+<div class="buttons">
+    <button class="btn-verde" onclick="answer('verde')">Compatible</button>
+    <button class="btn-amarillo" onclick="answer('amarillo')">Compatible con restricciones</button>
+    <button class="btn-rojo" onclick="answer('rojo')">Incompatible</button>
+</div>
+
+<p id="feedback"></p>
+</div>
+
+<div class="certificado" id="certificado"></div>
+
+<script>
+// ================= CLASES UN =================
+
+const headers = [
+ "Clase 1 Explosivos",
+ "Clase 2 Gases",
+ "Clase 3 Líquidos inflamables",
+ "Clase 4 Sólidos inflamables",
+ "Clase 5 Comburentes",
+ "Clase 6 Tóxicos",
+ "Clase 7 Radioactivos",
+ "Clase 8 Corrosivos",
+ "Clase 9 Varios"
+];
+
+const pictogramas = {
+ "Clase 1 Explosivos":"pictogramas/1_explosivo.png",
+ "Clase 2 Gases":"pictogramas/2_gas.png",
+ "Clase 3 Líquidos inflamables":"pictogramas/3_inflamable.png",
+ "Clase 4 Sólidos inflamables":"pictogramas/4_solido.png",
+ "Clase 5 Comburentes":"pictogramas/5_comburente.png",
+ "Clase 6 Tóxicos":"pictogramas/6_toxico.png",
+ "Clase 7 Radioactivos":"pictogramas/7_radioactivo.png",
+ "Clase 8 Corrosivos":"pictogramas/8_corrosivo.png",
+ "Clase 9 Varios":"pictogramas/9_varios.png"
+};
+
+// ===== MATRIZ BASE (PEDAGÓGICA) =====
+
+const matrix = {};
+headers.forEach(a=>{
+ headers.forEach(b=>{
+   matrix[a+"|"+b] = "amarillo";
+ });
+});
+
+// Compatibilidades claras
+headers.forEach(h=>{
+ matrix[h+"|"+h] = "verde";
+});
+
+// Incompatibilidades críticas
+matrix["Clase 1 Explosivos|Clase 1 Explosivos"] = "amarillo";
+matrix["Clase 1 Explosivos|Clase 2 Gases"] = "rojo";
+matrix["Clase 1 Explosivos|Clase 3 Líquidos inflamables"] = "rojo";
+matrix["Clase 1 Explosivos|Clase 4 Sólidos inflamables"] = "rojo";
+matrix["Clase 1 Explosivos|Clase 5 Comburentes"] = "rojo";
+matrix["Clase 1 Explosivos|Clase 6 Tóxicos"] = "rojo";
+matrix["Clase 1 Explosivos|Clase 7 Radioactivos"] = "rojo";
+matrix["Clase 1 Explosivos|Clase 8 Corrosivos"] = "rojo";
+matrix["Clase 1 Explosivos|Clase 9 Varios"] = "rojo";
+
+matrix["Clase 2 Gases|Clase 1 Explosivos"] = "rojo";
+matrix["Clase 2 Gases|Clase 2 Gases"] = "amarillo";
+matrix["Clase 2 Gases|Clase 3 Líquidos inflamables"] = "rojo";
+matrix["Clase 2 Gases|Clase 4 Sólidos inflamables"] = "rojo";
+matrix["Clase 2 Gases|Clase 5 Comburentes"] = "amarillo";
+matrix["Clase 2 Gases|Clase 6 Tóxicos"] = "rojo";
+matrix["Clase 2 Gases|Clase 7 Radioactivos"] = "rojo";
+matrix["Clase 2 Gases|Clase 8 Corrosivos"] = "amarillo";
+matrix["Clase 2 Gases|Clase 9 Varios"] = "amarillo";
+
+matrix["Clase 3 Líquidos inflamables|Clase 1 Explosivos"] = "rojo";
+matrix["Clase 3 Líquidos inflamables|Clase 2 Gases"] = "rojo";
+matrix["Clase 3 Líquidos inflamables|Clase 3 Líquidos inflamables"] = "verde";
+matrix["Clase 3 Líquidos inflamables|Clase 4 Sólidos inflamables"] = "rojo";
+matrix["Clase 3 Líquidos inflamables|Clase 5 Comburentes"] = "rojo";
+matrix["Clase 3 Líquidos inflamables|Clase 6 Tóxicos"] = "amarillo";
+matrix["Clase 3 Líquidos inflamables|Clase 7 Radioactivos"] = "rojo";
+matrix["Clase 3 Líquidos inflamables|Clase 8 Corrosivos"] = "amarillo";
+matrix["Clase 3 Líquidos inflamables|Clase 9 Varios"] = "amarillo";
+
+matrix["Clase 4 Sólidos inflamables|Clase 1 Explosivos"] = "rojo";
+matrix["Clase 4 Sólidos inflamables|Clase 2 Gases"] = "rojo";
+matrix["Clase 4 Sólidos inflamables|Clase 3 Líquidos inflamables"] = "rojo";
+matrix["Clase 4 Sólidos inflamables|Clase 4 Sólidos inflamables"] = "amarillo";
+matrix["Clase 4 Sólidos inflamables|Clase 5 Comburentes"] = "rojo";
+matrix["Clase 4 Sólidos inflamables|Clase 6 Tóxicos"] = "rojo";
+matrix["Clase 4 Sólidos inflamables|Clase 7 Radioactivos"] = "rojo";
+matrix["Clase 4 Sólidos inflamables|Clase 8 Corrosivos"] = "amarillo";
+matrix["Clase 4 Sólidos inflamables|Clase 9 Varios"] = "amarillo";
+
+matrix["Clase 5 Comburentes|Clase 1 Explosivos"] = "rojo";
+matrix["Clase 5 Comburentes|Clase 2 Gases"] = "amarillo";
+matrix["Clase 5 Comburentes|Clase 3 Líquidos inflamables"] = "rojo";
+matrix["Clase 5 Comburentes|Clase 4 Sólidos inflamables"] = "rojo";
+matrix["Clase 5 Comburentes|Clase 5 Comburentes"] = "verde";
+matrix["Clase 5 Comburentes|Clase 6 Tóxicos"] = "rojo";
+matrix["Clase 5 Comburentes|Clase 7 Radioactivos"] = "rojo";
+matrix["Clase 5 Comburentes|Clase 8 Corrosivos"] = "rojo";
+matrix["Clase 5 Comburentes|Clase 9 Varios"] = "amarillo";
+
+matrix["Clase 6 Tóxicos|Clase 1 Explosivos"] = "rojo";
+matrix["Clase 6 Tóxicos|Clase 2 Gases"] = "rojo";
+matrix["Clase 6 Tóxicos|Clase 3 Líquidos inflamables"] = "amarillo";
+matrix["Clase 6 Tóxicos|Clase 4 Sólidos inflamables"] = "rojo";
+matrix["Clase 6 Tóxicos|Clase 5 Comburentes"] = "rojo";
+matrix["Clase 6 Tóxicos|Clase 6 Tóxicos"] = "verde";
+matrix["Clase 6 Tóxicos|Clase 7 Radioactivos"] = "rojo";
+matrix["Clase 6 Tóxicos|Clase 8 Corrosivos"] = "verde";
+matrix["Clase 6 Tóxicos|Clase 9 Varios"] = "amarillo";
+
+matrix["Clase 7 Radioactivos|Clase 1 Explosivos"] = "rojo";
+matrix["Clase 7 Radioactivos|Clase 2 Gases"] = "rojo";
+matrix["Clase 7 Radioactivos|Clase 3 Líquidos inflamables"] = "rojo";
+matrix["Clase 7 Radioactivos|Clase 4 Sólidos inflamables"] = "rojo";
+matrix["Clase 7 Radioactivos|Clase 5 Comburentes"] = "rojo";
+matrix["Clase 7 Radioactivos|Clase 6 Tóxicos"] = "rojo";
+matrix["Clase 7 Radioactivos|Clase 7 Radioactivos"] = "amarillo";
+matrix["Clase 7 Radioactivos|Clase 8 Corrosivos"] = "rojo";
+matrix["Clase 7 Radioactivos|Clase 9 Varios"] = "rojo";
+
+matrix["Clase 8 Corrosivos|Clase 1 Explosivos"] = "rojo";
+matrix["Clase 8 Corrosivos|Clase 2 Gases"] = "amarillo";
+matrix["Clase 8 Corrosivos|Clase 3 Líquidos inflamables"] = "amarillo";
+matrix["Clase 8 Corrosivos|Clase 4 Sólidos inflamables"] = "amarillo";
+matrix["Clase 8 Corrosivos|Clase 5 Comburentes"] = "rojo";
+matrix["Clase 8 Corrosivos|Clase 6 Tóxicos"] = "verde";
+matrix["Clase 8 Corrosivos|Clase 7 Radioactivos"] = "rojo";
+matrix["Clase 8 Corrosivos|Clase 8 Corrosivos"] = "amarillo";
+matrix["Clase 8 Corrosivos|Clase 9 Varios"] = "verde";
+
+matrix["Clase 9 Varios|Clase 1 Explosivos"] = "rojo";
+matrix["Clase 9 Varios|Clase 2 Gases"] = "amarillo";
+matrix["Clase 9 Varios|Clase 3 Líquidos inflamables"] = "amarillo";
+matrix["Clase 9 Varios|Clase 4 Sólidos inflamables"] = "amarillo";
+matrix["Clase 9 Varios|Clase 5 Comburentes"] = "amarillo";
+matrix["Clase 9 Varios|Clase 6 Tóxicos"] = "amarillo";
+matrix["Clase 9 Varios|Clase 7 Radioactivos"] = "rojo";
+matrix["Clase 9 Varios|Clase 8 Corrosivos"] = "verde";
+matrix["Clase 9 Varios|Clase 9 Varios"] = "verde";
+
+// ================= JUEGO =================
+
+let selected = null;
+let score = 0;
+let attempts = 0;
+const maxAttempts = 12;
+
+function buildTable(){
+ const table = document.getElementById("matrixTable");
+ let html = "<tr><th></th>";
+
+ headers.forEach(h=>{
+   html += `<th><img src="${pictogramas[h]}" width="35"><br>${h}</th>`;
+ });
+ html += "</tr>";
+
+ headers.forEach(r=>{
+   html += `<tr><th><img src="${pictogramas[r]}" width="35"><br>${r}</th>`;
+   headers.forEach(c=>{
+     html += `<td onclick="selectCell(this,'${r}','${c}')">?</td>`;
+   });
+   html += "</tr>";
+ });
+
+ table.innerHTML = html;
+}
+
+function selectCell(cell,a,b){
+ if(attempts >= maxAttempts) return;
+ selected = {cell,a,b};
+ document.getElementById("question").innerHTML =
+   `<img src="${pictogramas[a]}" width="30"> ${a}
+    &nbsp; VS &nbsp;
+    <img src="${pictogramas[b]}" width="30"> ${b}`;
+ document.getElementById("feedback").innerText = "";
+}
+
+function answer(color){
+ if(!selected || attempts >= maxAttempts) return;
+
+ const correct = matrix[selected.a+"|"+selected.b];
+ attempts++;
+
+ selected.cell.className = correct;
+ selected.cell.innerText = correct.toUpperCase();
+
+ if(color === correct){
+   score++;
+   feedback.innerHTML = "✔ Respuesta correcta.";
+ }else{
+   feedback.innerHTML = "✖ Respuesta incorrecta. La clasificación correcta es <b>"+correct.toUpperCase()+"</b>.";
+ }
+
+ document.getElementById("score").innerText =
+   "Puntaje: " + score + " | Intentos: " + attempts + " / " + maxAttempts;
+
+ if(attempts === maxAttempts){
+   mostrarCertificado();
+ }
+
+ selected = null;
+}
+
+function mostrarCertificado(){
+ const cert = document.getElementById("certificado");
+ const aprobado = score >= Math.ceil(maxAttempts*0.7);
+
+ cert.style.display = "block";
+ cert.innerHTML = `
+   <h2>Certificado de Evaluación</h2>
+   <p>Resultado de capacitación en Matriz de Compatibilidad Química</p>
+   <h3>${aprobado ? "APROBADO ✅" : "NO APROBADO ❌"}</h3>
+   <p>Puntaje obtenido: ${score} / ${maxAttempts}</p>
+   <p>Actividad de formación – ARL</p>
+ `;
+}
+
+buildTable();
+</script>
+
+</body>
+</html>
